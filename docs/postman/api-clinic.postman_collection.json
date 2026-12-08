@@ -1,0 +1,1034 @@
+{
+  "info": {
+    "_postman_id": "3f2a9c1e-7b4d-4a6f-9c2e-1d5b8a0f3c47",
+    "name": "API Clinic — Laravel",
+    "description": "Collection complète de l'API REST **API Clinic** (Laravel 13 + Sanctum + spatie/laravel-permission).\n\n## Prérequis\n- `php artisan migrate:fresh --seed`\n- `php artisan serve` sur `http://localhost:8000`\n- Données seedées : médecin `id=1`, patient `id=1`\n\n## Ordre d'exécution conseillé\n1. **01 — Auth** : récupère les tokens des 4 rôles.\n2. **02 — Doctors** : annuaire et filtre.\n3. **03 — Appointments** : création patient → conflit → liste → création secrétariat → confirmation médecin.\n4. **04 — Prescriptions** : ordonnance sur RDV confirmé, puis rejet sur RDV en attente.\n5. **05 — Patients** : historique.\n6. **06 — Admin** : suppression logique.\n7. **07 — Security checks** : 401/403.\n\nLes scripts enregistrent automatiquement `token`, les tokens par rôle, `appointmentId`, `receptionistAppointmentId` et les dates futures.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doctorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "receptionistToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doctorId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "patientId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "appointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "receptionistAppointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "prescriptionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scheduledAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "conflictScheduledAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "receptionistScheduledAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "specialty",
+      "value": "Cardiology",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Auth",
+      "description": "Connexion des quatre comptes de démonstration et profil courant.",
+      "item": [
+        {
+          "name": "Login — Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Token returned', () => {",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.user).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('token', body.token);",
+                  "pm.collectionVariables.set('adminToken', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Retourne un token et le profil admin. Enregistre `token` et `adminToken`.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@clinic.test\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login — Doctor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Token returned', () => {",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.user).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('token', body.token);",
+                  "pm.collectionVariables.set('doctorToken', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Retourne un token et le profil médecin. Enregistre `token` et `doctorToken`.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor@clinic.test\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login — Receptionist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Token returned', () => {",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.user).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('token', body.token);",
+                  "pm.collectionVariables.set('receptionistToken', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Retourne un token et le profil secrétariat. Enregistre `token` et `receptionistToken`.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"receptionist@clinic.test\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login — Patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Token returned', () => {",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.user).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('token', body.token);",
+                  "pm.collectionVariables.set('patientToken', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Retourne un token et le profil patient. Enregistre `token` et `patientToken`.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient@clinic.test\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Me — Current user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Profile payload', () => {",
+                  "    pm.expect(body.data).to.have.property('id');",
+                  "    pm.expect(body.data).to.have.property('email');",
+                  "    pm.expect(body.data.roles).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/me",
+            "description": "Profil de l'utilisateur dont le token est actif dans la variable `token`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 — Doctors",
+      "description": "Annuaire des médecins et filtre par spécialité.",
+      "item": [
+        {
+          "name": "List doctors",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Doctors collection', () => {",
+                  "    pm.expect(body.data).to.be.an('array').and.not.empty;",
+                  "    pm.expect(body.data[0]).to.have.property('specialty');",
+                  "    pm.expect(body.data[0]).to.have.property('license_number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/doctors",
+            "description": "Liste tous les médecins avec leur utilisateur (id + nom)."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter doctors by specialty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expected = pm.collectionVariables.get('specialty');",
+                  "",
+                  "pm.test('Filtered by specialty', () => {",
+                  "    pm.expect(body.data).to.be.an('array').and.not.empty;",
+                  "    pm.expect(body.data[0].specialty).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/doctors?specialty={{specialty}}",
+            "description": "Filtre `like %specialty%`. La variable `specialty` vaut `Cardiology` pour les données seedées."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 — Appointments",
+      "description": "Création (patient et secrétariat), conflit, liste scopée et confirmation.",
+      "item": [
+        {
+          "name": "Create — Patient",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);",
+                  "d.setDate(d.getDate() + Math.floor(Math.random() * 14));",
+                  "d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0);",
+                  "pm.collectionVariables.set('scheduledAt', d.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Pending appointment', () => {",
+                  "    pm.expect(body.data.status).to.eql('pending');",
+                  "    pm.expect(body.data.doctor.id).to.eql(Number(pm.collectionVariables.get('doctorId')));",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('appointmentId', body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Le patient connecté ne fournit pas `patient_id` : il est déduit de son profil. Enregistre `appointmentId`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": {{doctorId}},\n  \"scheduled_at\": \"{{scheduledAt}}\",\n  \"duration_minutes\": 30,\n  \"notes\": \"Consultation de suivi (scénario Postman)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Check conflict — Patient",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const value = pm.collectionVariables.get('scheduledAt');",
+                  "",
+                  "if (!value) {",
+                  "    throw new Error('Exécutez d\\'abord « Create — Patient » pour définir scheduledAt.');",
+                  "}",
+                  "",
+                  "const start = new Date(value);",
+                  "pm.collectionVariables.set(",
+                  "    'conflictScheduledAt',",
+                  "    new Date(start.getTime() + 15 * 60 * 1000).toISOString()",
+                  ");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Business error code', () => {",
+                  "    pm.expect(body.code).to.eql('DOCTOR_UNAVAILABLE');",
+                  "    pm.expect(body.message).to.eql('Doctor is not available at this time');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Crée un créneau qui chevauche le rendez-vous précédent (+15 min). Doit renvoyer 409.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": {{doctorId}},\n  \"scheduled_at\": \"{{conflictScheduledAt}}\",\n  \"duration_minutes\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List — Scoped by role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Scoped collection', () => {",
+                  "    pm.expect(body.data).to.be.an('array').and.not.empty;",
+                  "    pm.expect(body.data[0]).to.have.property('doctor');",
+                  "    pm.expect(body.data[0]).to.have.property('patient');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Avec le token médecin, seuls ses rendez-vous sont retournés. Admin/receptionist voient tout, patient voit les siens.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{doctorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create — Receptionist",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const value = pm.collectionVariables.get('scheduledAt');",
+                  "const base = value",
+                  "    ? new Date(value)",
+                  "    : new Date(Date.now() + 11 * 24 * 60 * 60 * 1000);",
+                  "",
+                  "pm.collectionVariables.set(",
+                  "    'receptionistScheduledAt',",
+                  "    new Date(base.getTime() + 24 * 60 * 60 * 1000).toISOString()",
+                  ");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Patient resolved', () => {",
+                  "    pm.expect(body.data.patient.id).to.eql(Number(pm.collectionVariables.get('patientId')));",
+                  "    pm.expect(body.data.status).to.eql('pending');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('receptionistAppointmentId', body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Le receptionist doit fournir `patient_id`. Enregistre `receptionistAppointmentId` (utilisé par les tests 403 et la suppression admin).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{receptionistToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": {{doctorId}},\n  \"patient_id\": {{patientId}},\n  \"scheduled_at\": \"{{receptionistScheduledAt}}\",\n  \"duration_minutes\": 45,\n  \"notes\": \"Rendez-vous pris par le secrétariat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm — Doctor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Confirmed status', () => {",
+                  "    pm.expect(body.data.status).to.eql('confirmed');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/confirm",
+            "description": "Le médecin propriétaire confirme le rendez-vous créé par le patient.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{doctorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 — Prescriptions",
+      "description": "Ordonnance sur rendez-vous confirmé, puis rejet métier sur rendez-vous en attente.",
+      "item": [
+        {
+          "name": "Create — Doctor (confirmed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Prescription payload', () => {",
+                  "    pm.expect(body.data.medication).to.eql('Ibuprofène');",
+                  "    pm.expect(body.data).to.have.property('doctor');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('prescriptionId', body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/prescriptions",
+            "description": "Le rendez-vous `appointmentId` a été confirmé à l'étape précédente. Enregistre `prescriptionId`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{doctorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medication\": \"Ibuprofène\",\n  \"dosage\": \"400 mg\",\n  \"instructions\": \"Après les repas, pendant 5 jours\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reject — Pending appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Business error code', () => {",
+                  "    pm.expect(body.code).to.eql('APPOINTMENT_NOT_CONFIRMED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{receptionistAppointmentId}}/prescriptions",
+            "description": "Le rendez-vous du secrétariat est encore `pending` : la Policy autorise le médecin, mais la règle métier renvoie 403 `APPOINTMENT_NOT_CONFIRMED`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{doctorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medication\": \"Amoxicilline\",\n  \"dosage\": \"500 mg\",\n  \"instructions\": \"Matin et soir\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 — Patients",
+      "description": "Historique médical complet d'un patient.",
+      "item": [
+        {
+          "name": "History — Doctor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('History payload', () => {",
+                  "    pm.expect(body.patient.id).to.eql(Number(pm.collectionVariables.get('patientId')));",
+                  "    pm.expect(body.appointments).to.be.an('array').and.not.empty;",
+                  "    pm.expect(body.prescriptions).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/patients/{{patientId}}/history",
+            "description": "Retourne le patient, ses rendez-vous triés et toutes ses ordonnances. Accessible aux rôles admin et doctor.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{doctorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 — Admin",
+      "description": "Suppression logique d'un rendez-vous par un administrateur.",
+      "item": [
+        {
+          "name": "Delete — Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));",
+                  "pm.test('Empty body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{receptionistAppointmentId}}",
+            "description": "Supprime logiquement le rendez-vous créé par le secrétariat (soft delete) et renvoie 204.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 — Security checks",
+      "description": "Vérifications négatives : authentification, rôle et isolation des données.",
+      "item": [
+        {
+          "name": "Me — Without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/me",
+            "description": "Aucun header Authorization : Sanctum rejette la requête.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm — Patient forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/confirm",
+            "description": "Le middleware `role:doctor|receptionist` refuse le patient.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "History — Patient forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/patients/{{patientId}}/history",
+            "description": "L'historique est réservé aux rôles admin et doctor.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
