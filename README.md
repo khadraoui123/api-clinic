@@ -4,11 +4,14 @@ API REST de gestion de rendez-vous médicaux construite avec **Laravel 13**, **S
 
 **Stack :** Laravel 13.46 · PHP 8.3+ · SQLite · Sanctum 4.5 · spatie/laravel-permission 8.6 · Pest 4.7
 
+[![Screenshots](https://img.shields.io/badge/screenshots-6-blueviolet)](docs/screenshots/)
+
 ---
 
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
+- [Aperçu](#aperçu)
 - [Stack technique](#stack-technique)
 - [Architecture du projet](#architecture-du-projet)
 - [Choix d'architecture](#choix-darchitecture)
@@ -42,6 +45,52 @@ API REST de gestion de rendez-vous médicaux construite avec **Laravel 13**, **S
 - Réponses normalisées par des **API Resources** et validation par des **Form Requests**.
 - Autorisation centralisée par **Policy** et middlewares de rôles.
 - **11 tests Pest** (83 assertions) couvrant l'authentification, les rendez-vous, les conflits, le scoping et les ordonnances.
+
+---
+
+## 📸 Aperçu
+
+### Authentification
+<p align="center">
+  <img src="docs/screenshots/01-login-success.png" alt="Login success" width="700">
+  <br>
+  <em>POST /api/auth/login → token Sanctum + profil utilisateur</em>
+</p>
+
+### Détection de conflit (business logic)
+<p align="center">
+  <img src="docs/screenshots/02-conflict-409.png" alt="Conflict 409" width="700">
+  <br>
+  <em>Deuxième réservation au même créneau → 409 DOCTOR_UNAVAILABLE</em>
+</p>
+
+### Autorisation fine-grained (Policies)
+<p align="center">
+  <img src="docs/screenshots/03-prescription-403.png" alt="Prescription forbidden" width="700">
+  <br>
+  <em>Prescription sur RDV non confirmé → 403 APPOINTMENT_NOT_CONFIRMED</em>
+</p>
+
+### Tests automatisés
+<p align="center">
+  <img src="docs/screenshots/04-pest-tests.png" alt="Pest tests 11 passed" width="700">
+  <br>
+  <em>./vendor/bin/pest → 11 tests verts</em>
+</p>
+
+### Structure de l'API
+<p align="center">
+  <img src="docs/screenshots/05-routes-list.png" alt="Routes list" width="700">
+  <br>
+  <em>php artisan route:list --path=api → 9 endpoints REST</em>
+</p>
+
+### Base de données (rôles)
+<p align="center">
+  <img src="docs/screenshots/06-database-roles.png" alt="Database roles" width="700">
+  <br>
+  <em>4 rôles seedés : admin, doctor, receptionist, patient</em>
+</p>
 
 ---
 
