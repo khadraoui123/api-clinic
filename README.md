@@ -4,7 +4,7 @@ API REST de gestion de rendez-vous médicaux construite avec **Laravel 13**, **S
 
 **Stack :** Laravel 13.46 · PHP 8.3+ · SQLite · Sanctum 4.5 · spatie/laravel-permission 8.6 · Pest 4.7
 
-[![Screenshots](https://img.shields.io/badge/screenshots-6-blueviolet)](docs/screenshots/)
+[![Screenshots](https://img.shields.io/badge/screenshots-10-blueviolet)](docs/screenshots/)
 
 ---
 
@@ -12,6 +12,7 @@ API REST de gestion de rendez-vous médicaux construite avec **Laravel 13**, **S
 
 - [Fonctionnalités](#fonctionnalités)
 - [Aperçu](#aperçu)
+- [Interface Web (Bonus)](#interface-web-bonus)
 - [Stack technique](#stack-technique)
 - [Architecture du projet](#architecture-du-projet)
 - [Choix d'architecture](#choix-darchitecture)
@@ -90,6 +91,50 @@ API REST de gestion de rendez-vous médicaux construite avec **Laravel 13**, **S
   <img src="docs/screenshots/06-database-roles.png" alt="Database roles" width="700">
   <br>
   <em>4 rôles seedés : admin, doctor, receptionist, patient</em>
+</p>
+
+---
+
+## Interface Web (Bonus)
+
+Une interface web statique (HTML + Tailwind CDN + JavaScript vanilla) est fournie dans `public/web/`. Elle consomme l'API réelle (`/api`) avec authentification Sanctum (token Bearer stocké en `localStorage`), gère les rôles (`patient`, `doctor`, `receptionist`, `admin`) et affiche les erreurs métier (401/403/409/422).
+
+**Pages :**
+- `index.html` — connexion (comptes de démo pré-remplis), redirection automatique vers le tableau de bord.
+- `dashboard.html` — profil utilisateur (`GET /api/me`), statut API, raccourcis adaptés au rôle.
+- `appointments.html` — liste des rendez-vous (`GET /api/appointments`), filtres/recherche, confirmation (médecin/secrétariat) et suppression (admin).
+- `create-appointment.html` — création de rendez-vous patient (`GET /api/doctors` + `POST /api/appointments`), validation et gestion du conflit horaire 409.
+
+**Lancer localement :**
+```bash
+php artisan serve
+# puis ouvrir http://127.0.0.1:8000/web/index.html
+```
+
+Comptes de démonstration (mot de passe : `password`) : `patient@clinic.test`, `doctor@clinic.test`, `receptionist@clinic.test`, `admin@clinic.test`.
+
+<p align="center">
+  <img src="docs/screenshots/web-01-login.png" alt="Interface web - connexion" width="900">
+  <br>
+  <em>Connexion — comptes de démonstration et gestion des erreurs d'authentification.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/web-02-dashboard.png" alt="Interface web - tableau de bord" width="900">
+  <br>
+  <em>Tableau de bord — profil patient, session Sanctum et accès rapides selon le rôle.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/web-03-appointments.png" alt="Interface web - rendez-vous" width="900">
+  <br>
+  <em>Rendez-vous — liste filtrée par statut avec actions selon le rôle.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/web-04-create-appointment.png" alt="Interface web - nouveau rendez-vous" width="900">
+  <br>
+  <em>Nouveau rendez-vous — formulaire patient avec détection de conflit horaire (409).</em>
 </p>
 
 ---

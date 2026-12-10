@@ -1,0 +1,162 @@
+/* ------------------------------------------------------------------------- */
+/* Clinic API — styles complémentaires à Tailwind (Phase 1)                  */
+/* ------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: dark;
+  --grid-line: rgba(148, 163, 184, 0.08);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: #020617;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+/* Fond général : halos verts/bleus discrets sur base slate très sombre. */
+.app-bg {
+  background:
+    radial-gradient(60rem 60rem at 12% -10%, rgba(16, 185, 129, 0.14), transparent 60%),
+    radial-gradient(50rem 50rem at 95% 15%, rgba(14, 165, 233, 0.1), transparent 55%),
+    radial-gradient(40rem 40rem at 50% 120%, rgba(16, 185, 129, 0.08), transparent 60%),
+    #020617;
+}
+
+/* Grille décorative, estompée sur les bords. */
+.bg-grid {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+
+/* Carte de connexion translucide. */
+.glass {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78), rgba(2, 6, 23, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Messages d'erreur sous les champs. */
+.field-error {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  line-height: 1.2rem;
+  color: #fca5a5;
+}
+
+/* État invalide d'un champ. */
+.input-invalid {
+  border-color: rgba(248, 113, 113, 0.65) !important;
+  box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.1);
+}
+
+/* Badges de rôle dans la vue « session active ». */
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+/* Cartes de comptes de démonstration. */
+.demo-account {
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.demo-account:hover {
+  transform: translateY(-1px);
+}
+
+.demo-account:active {
+  transform: translateY(0);
+}
+
+/* Animations d'apparition et de secousse. */
+.fade-in {
+  animation: fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+/* Autofill : conserve le fond sombre des champs. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f8fafc;
+  -webkit-box-shadow: 0 0 0 1000px rgba(2, 6, 23, 0.92) inset;
+  caret-color: #f8fafc;
+  transition: background-color 9999s ease-out;
+}
+
+/* Barre de défilement discrète. */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
